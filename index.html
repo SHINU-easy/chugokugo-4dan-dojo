@@ -154,6 +154,7 @@ textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.78rem}
 #doc .qr{width:60px;display:block;text-decoration:none;color:#000;line-height:1;margin-right:7px}
 #doc .wg>.qr{grid-column:-2/-1;justify-self:end;align-self:start}
 #doc .qrrow{display:flex;justify-content:flex-end;margin:3px 54px 0 70px}
+#doc.noqr .qr,#doc.noqr .qrrow{display:none}
 #doc .qr svg{display:block;width:60px;height:60px}
 #doc .qr span{display:block;margin-top:1px;font-size:8px;text-align:center;letter-spacing:.02em;font-family:var(--f-ja,serif)}
 #doc h1{margin:0 0 4px;font-size:23px;font-weight:normal;text-align:center;letter-spacing:.5px;padding-left:20px;line-height:1.4}
@@ -439,7 +440,7 @@ const POSN={名:'名詞',動:'動詞',形:'形容詞',量:'量詞',能:'助動�
 
 /* ---------- state ---------- */
 let set=Object.assign({showPy:true,tone:true,gloss:false,rate:.9,auto:true,ignoreTone:false,dummy:true,count:10,cfmt:'tiles',cq:'ja2zh',weakOnly:false,
-  ans:false,a4g:true,a4v:true,a4l:true,vsort:'py',vdir:1,zoom:'fit',cview:'card',cz:1},LS.get('set',{}));
+  ans:false,qr:true,a4g:true,a4v:true,a4l:true,vsort:'py',vdir:1,zoom:'fit',cview:'card',cz:1},LS.get('set',{}));
 if(!set.ansV2){set.ans=false;set.ansV2=1}
 set.cview='a4';
 set.hz=set.hp=set.hj=false;   /* 隠す設定は起動のたびに解除（開いたら全部見えるように） */
@@ -983,6 +984,7 @@ function renderDoc(){syncSel();const doc=$('#doc');if(!doc)return;
   let html='';for(let p=1;p<=PMAX;p++)if(sel[p])html+=allHtml[p];
   if(set.a4l){const list=sortedVoc(visibleVoc(),set.vsort,set.vdir);if(list.length)html+=vocListPages(list,set.vsort,set.vdir)}
   doc.classList.toggle('ans',!!set.ans);
+  doc.classList.toggle('noqr',set.qr===false);   /* 偶数ページのQRコードを出さない */
   doc.innerHTML=html||'<p class="empty">表示するページがありません。上の「出題・表示範囲」で単元を選び、4段道場／練習問題／語彙一覧のいずれかにチェックしてください。</p>';
   fit();applyZoom();
   const n=$('#a4info');if(n)n.textContent=`${selectedPages().length}ページ${set.a4l?`＋語彙一覧(${visibleVoc().length}語)`:''}`}
@@ -1015,6 +1017,7 @@ function vA4(v){
     <label><input type="checkbox" data-set="a4v" ${set.a4v?'checked':''}>練習問題（偶数）</label>
     <label><input type="checkbox" data-set="a4l" ${set.a4l?'checked':''}>語彙一覧</label>
     <label><input type="checkbox" data-set="ans" ${set.ans?'checked':''}>模範解答を表示</label>
+    <label title="偶数ページの、その課だけを開くQRコード"><input type="checkbox" data-set="qr" ${set.qr!==false?'checked':''}>QRコードを表示</label>
     <label>語彙一覧の並べ替え<select data-set="vsort"><option value="py" ${set.vsort==='py'?'selected':''}>拼音順</option><option value="page" ${set.vsort==='page'?'selected':''}>ページ順</option><option value="pos" ${set.vsort==='pos'?'selected':''}>品詞順</option></select></label>
     <button class="btn ghost sm" data-act="vdir">${set.vdir>0?'▲ 昇順':'▼ 降順'}</button>
     <label>表示倍率<select data-set="zoom"><option value="fit" ${set.zoom==='fit'?'selected':''}>幅に合わせる</option><option value="1" ${set.zoom==1?'selected':''}>100%</option><option value="0.75" ${set.zoom==.75?'selected':''}>75%</option><option value="0.5" ${set.zoom==.5?'selected':''}>50%</option></select></label>
@@ -1867,7 +1870,7 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-set]');i
   set[k]=val;
   if(k==='hz'||k==='hp'||k==='hj'){applyUI();clearRev();return}
   saveSet();applyUI();
-  if(['a4g','a4v','a4l','ans','zoom'].includes(k)){if(tab==='make')render();else renderDoc();return}
+  if(['a4g','a4v','a4l','ans','qr','zoom'].includes(k)){if(tab==='make')render();else renderDoc();return}
   if(k==='vsort'){render();return}
   if(['cfmt','cq','weakOnly','dummy','ignoreTone','count'].includes(k)){if(!S)render();return}
   if(['showPy','tone','gloss'].includes(k)){if(S)renderMain();else if(tab!=='learn'||true)render()}});
