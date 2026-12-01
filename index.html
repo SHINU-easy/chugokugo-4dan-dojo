@@ -62,7 +62,8 @@ button{cursor:pointer}
 .lnk{width:100%;font-size:.8rem;margin-top:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
 .chips .grph{flex:0 0 100%;font-size:12px;margin-top:6px;opacity:.75}
-.pill .lvb{font-size:.68rem;color:var(--ink2);font-weight:400;margin-left:2px}.pill[aria-pressed="true"] .lvb{color:inherit;opacity:.85}
+.pill .lvb{font-size:.68rem;color:var(--ink2);font-weight:400;margin-left:2px}.pgb{font-size:.68rem;color:var(--ink2);font-weight:400;margin-left:2px;white-space:nowrap}.pill[aria-pressed="true"] .lvb{color:inherit;opacity:.85}
+.pill[aria-pressed="true"] .pgb{color:inherit;opacity:.85}
 .lvrow{gap:6px;align-items:center;margin:4px 0}.lvrow .pill.sm{padding:2px 10px;font-size:.8rem}
 .lvlg{font-size:.78rem;margin:2px 0 8px;line-height:1.5}.lvd{margin:-4px 0 8px;line-height:1.5}
 .chip,.pill{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:3px 12px;font-size:.85rem;display:inline-flex;gap:6px;align-items:center}
@@ -585,7 +586,7 @@ function renderScope(){const ids=selU(),n=ids.reduce((a,i)=>a+CB[i].all.length,0
   const first=CATS.findIndex(c=>selIds.includes(c.id)),last=CATS.length-1-[...CATS].reverse().findIndex(c=>selIds.includes(c.id));
   el.innerHTML=`<summary>出題・表示範囲<span>${ids.length===CATS.length?'全'+CATS.length+'単元':ids.length?'単元 '+unitsText(ids):'未選択'}・${n}文<i>▾</i></span></summary>
   <div class="chips">${CATS.map((c,i)=>`${GRP.filter(g=>g[1]===i).map(g=>`<b class="grph">${esc(g[0])}</b>`).join('')}<button class="pill" aria-pressed="${selIds.includes(c.id)}" data-act="cat" data-id="${c.id}" title="プリント p.${2*i+1}–${2*i+2}
-${esc(unote(D.units[i],i))}">${i+1}. ${esc(c.name)} <small class="lvb">${esc(ulv(D.units[i]))}</small></button>`).join('')}</div>
+${esc(unote(D.units[i],i))}">${i+1}. ${esc(c.name)} <small class="pgb">p.${2*i+1}・${2*i+2}</small> <small class="lvb">${esc(ulv(D.units[i]))}</small></button>`).join('')}</div>
   <div class="sub lvlg">級の目安：<b>HSK</b>＝HSK 3.0（2025年版《HSK考试大纲》）の語法（文法）大綱で、その文法項目が初めて出る級（(語)＝独立した文法項目がなく、助動詞の語としての級）。<b>中検</b>＝上野の判断による。各課の詳細は「教材」タブに表示。</div>
   <div class="row lvrow"><b class="sub">級で選ぶ（複数可）</b><span class="sub">HSK</span>${LVH.map(l=>`<button class="pill sm" aria-pressed="${lvSel.h.includes(l)}" data-act="lvh" data-k="${l}">${l}級</button>`).join('')}<span class="sub">中検</span>${LVC.map(l=>`<button class="pill sm" aria-pressed="${lvSel.c.includes(l)}" data-act="lvc" data-k="${l}">${l}級</button>`).join('')}${lvSel.h.length||lvSel.c.length?`<span class="sub">→ ${ids.length}単元${lvSel.h.length&&lvSel.c.length?'（HSKと中検の両方に当てはまる課）':''}</span>`:''}</div>
   <div class="row"><button class="btn ghost sm" data-act="selall">全選択</button><button class="btn ghost sm" data-act="selnone">全解除</button><button class="btn ghost sm" data-act="sel4">前半(1〜22)</button><button class="btn ghost sm" data-act="sel8">後半(23〜44)</button></div>
