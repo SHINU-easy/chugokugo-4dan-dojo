@@ -411,8 +411,12 @@ const jaDiv=(txt,cls='ja')=>`<div class="${cls}" data-say="${esc(jaSay(txt))}" d
 /* 「A不AB」の短い形（可不可以・听不听得懂 など）も正解にする：it.alt に別解のトークン列 */
 const FORMS=it=>it.alt?[it.toks,it.alt]:[it.toks];
 const okZh=(g,it)=>FORMS(it).some(ts=>normZh(g)===normZh(ts.map(t=>t.z).join('')));
-const okPy=(g,it,tl)=>FORMS(it).some(ts=>normPy(g,tl)===normPy(ts.map(t=>t.p).join(''),tl));
-const altNote=it=>it.alt?`<div class="sub">✔ 短い形「${esc(it.alt.map(t=>t.z).join('')+PUNC[it.type][0])}」（${esc(pyJ(it.alt))}）も正解にします</div>`:'';
+/* 这个・那个・哪个は口語の zhèige・nèige・něige も正解にする（v46） */
+const EIGE={'这':'zhèi','那':'nèi','哪':'něi'};
+const pyVars=ts=>{let v=[''];ts.forEach((t,i)=>{const e=EIGE[t.z]&&ts[i+1]&&ts[i+1].z==='个'?EIGE[t.z]:null;v=v.flatMap(x=>e?[x+t.p,x+e]:[x+t.p]).slice(0,64)});return v};
+const hasEige=ts=>ts.some((t,i)=>EIGE[t.z]&&ts[i+1]&&ts[i+1].z==='个');
+const okPy=(g,it,tl)=>FORMS(it).some(ts=>pyVars(ts).some(p=>normPy(g,tl)===normPy(p,tl)));
+const altNote=(it,g)=>(g&&/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔù]/.test(g)&&FORMS(it).some(hasEige)?`<div class="sub">✔ 这个・那个・哪个は口語の zhèige・nèige・něige と書いても正解にします</div>`:'')+(it.alt?`<div class="sub">✔ 短い形「${esc(it.alt.map(t=>t.z).join('')+PUNC[it.type][0])}」（${esc(pyJ(it.alt))}）も正解にします</div>`:'');
 const RULES={potl:'可能補語「得了／不了」：「動詞＋得了／不了(liǎo)」＝〜しきれる／〜できる（吃不了・来不了）。この了は liǎo。量・体力・都合で無理なときは「不能」ではなく「V不了」。反復疑問は「来得了来不了」。',
   potd:'方向補語の可能形：「動詞＋得／不＋方向補語」（回得来・进不去・站不起来）。複合方向補語でも「得／不」は動詞の直後。反復疑問は「回得来回不来」、“吗”疑問は文末に「吗」。',
   zaiv:'介詞「在」：「主語＋在＋場所＋動詞(＋目的語)」。否定の「不」は「在」の前に置く（✕在…不V）。反復疑問は「在不在」。',
@@ -1362,7 +1366,7 @@ function composeQ(){const it=S.items[S.i],q=S.q;
     <div class="pool">${q.tiles.map((t,i)=>tile(t,`data-act="tile" data-i="${i}"`,q.ans.includes(i))).join('')}</div>`}
   else body=`<input type="text" id="ansIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${set.cfmt==='pinyin'?'例: zhe4 shi4 wo3 de ci2dian3':'簡体字で入力'}" value="${esc(q.text||'')}" ${q.done?'disabled':''}>
     ${set.cfmt==='pinyin'?'<div class="sub">変換プレビュー：<span class="py" id="prev"></span>　（ü は v、軽声は数字なしでOK）</div>':'<div class="sub">日本語IMEでは簡体字が出ないことがあります。入力しづらければ設定を「語順タイル」に。</div>'}`;
-  const fb=q.done?`<div class="fb ${q.ok?'ok':'ng'}"><b class="h">${q.ok?'正解！':'不正解'}</b><div>${q.ok?'':'正解：'}${rb(it)}</div><div class="sub">${esc(py(it))}　${esc(it.ja)}</div>${altNote(it)}
+  const fb=q.done?`<div class="fb ${q.ok?'ok':'ng'}"><b class="h">${q.ok?'正解！':'不正解'}</b><div>${q.ok?'':'正解：'}${rb(it)}</div><div class="sub">${esc(py(it))}　${esc(it.ja)}</div>${altNote(it,q.given)}
     ${q.ok?'':`<div class="sub">あなたの答え：${esc(q.given||'(未入力)')}</div><div class="sub">💡 ${esc(RULES[it.kind]||RULES.v)}</div>`}
     <div class="row"><button class="say" data-act="say" data-t="${esc(zh(it))}">🔊 聞く</button><span class="sub">出典：${it.p==='自作'?'':'プリント p.'}${it.p} ${esc(it.n)}</span></div></div>
     <div class="row"><button class="btn" data-act="next">${S.i+1<S.items.length?'次へ (Enter)':'結果を見る'}</button></div>`
@@ -1423,7 +1427,7 @@ function lisQ(){const it=S.items[S.i],q=S.q,tg=it.target;let prompt;
    <div class="pool">${q.tiles.map((t,i)=>tile(t,`data-act="tile" data-i="${i}"`,q.ans.includes(i))).join('')}</div>
    <div class="row"><input type="text" id="ansIn" style="flex:1 1 220px;width:auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="入力で答える：ピンイン(zhe4 shi4…)または簡体字" value="${esc(q.text||'')}" ${q.done?'disabled':''}>
    <button class="btn ghost" data-act="mic" ${q.done?'disabled':''}>🎙️ 発音で答える</button></div><div class="sub">ピンイン変換：<span class="py" id="prev">${esc(numToMark(q.text||''))}</span>　（入力があれば入力を、なければタイルを判定します）</div>`;
-  const fb=q.done?`<div class="fb ${q.ok?'ok':'ng'}"><b class="h">${q.ok?'正解！':'不正解'}</b><div>${q.ok?'':'正解：'}${rb(tg)}</div><div class="sub">${esc(py(tg))}　${esc(tg.ja)}</div>${altNote(tg)}
+  const fb=q.done?`<div class="fb ${q.ok?'ok':'ng'}"><b class="h">${q.ok?'正解！':'不正解'}</b><div>${q.ok?'':'正解：'}${rb(tg)}</div><div class="sub">${esc(py(tg))}　${esc(tg.ja)}</div>${altNote(tg,q.given)}
     ${it.mode==='qa'?`<div class="sub">聞いた文：${esc(zhSp(it.qsent))}　→　${it.sound==='pp'?'ピンポン(肯定)':'ブー(否定)'}</div>`:''}
     ${q.ok?'':`<div class="sub">あなたの答え：${esc(q.given||'(未入力)')}</div><div class="sub">💡 ${esc(RULES[tg.kind]||RULES.v)}</div>`}
     <div class="row"><button class="say" data-act="say" data-t="${esc(zh(tg))}">🔊 正解を聞く</button><span class="sub">出典：${tg.p==='自作'?'':'プリント p.'}${tg.p} ${esc(tg.n)}</span></div></div><div class="row"><button class="btn" data-act="next">${S.i+1<S.items.length?'次へ (Enter)':'結果を見る'}</button></div>`
@@ -1886,7 +1890,7 @@ let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout((
 /* ---------- init ---------- */
 document.title=APP_NAME;$('#appname').textContent=APP_NAME;
 buildAll();
-window.__zh={numToMark,normPy,CATS,D,set,state:()=>S,render,A,renderDoc,sortedVoc};
+window.__zh={numToMark,normPy,okPy,altNote,CATS,D,set,state:()=>S,render,A,renderDoc,sortedVoc};
 render();
 })();
 
