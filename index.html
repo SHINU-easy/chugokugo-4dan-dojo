@@ -356,7 +356,7 @@ function markSyl(s,t){s=s.toLowerCase().replace(/u:|ü/g,'v');
   if(i<0)return s;return(s.slice(0,i)+VOW[s[i]][t-1]+s.slice(i+1)).replace(/v/g,'ü')}
 const numToMark=s=>s.replace(/([a-zA-ZüÜ:]+)([0-5])/g,(m,a,b)=>markSyl(a,+b));
 const stripTone=s=>s.replace(/[ǖǘǚǜü]/g,'v').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[0-5]/g,'');
-const normPy=(s,tl)=>{s=numToMark(String(s).toLowerCase()).normalize('NFC').replace(/[\s'’`.,?？。！!、，]/g,'');return tl?stripTone(s):s};
+const normPy=(s,tl)=>{s=numToMark(String(s).toLowerCase()).normalize('NFC').replace(/[\s'’`.,?？。！!、，·・‧･]/g,'');return tl?stripTone(s):s};
 const normZh=s=>String(s).replace(/[\s。.？?！!，,、]/g,'').replace(/[她它]/g,'他');
 /* 音声用の文字列整形（旧プリント版） */
 function zhSay(s){return String(s).replace(/[()（）\[\]“”]/g,'').replace(/\s+/g,'')}
