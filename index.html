@@ -573,7 +573,10 @@ function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function findVoice(lang){const L=lang.toLowerCase();
   return voices.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase()===L)||voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith(L.slice(0,2)))||null}
-function speak(text,lang,rate,onend){lang=lang||'zh-CN';text=String(text==null?'':text).replace(/[＋+＝=＊*＃#＆&＄$％%＠@＾^｜|＼\\\/／＿_＜＞<>→←↑↓↔⇔～〜…※★☆●○◎△▲▽▼■□◆◇♪]/g,' ').replace(/\s+/g,' ').trim();
+/* 日本語の読み上げで読み誤りやすい語は、かなに置き換えてから読ませる（例：「お父さん」が「おちちさん」になる端末がある） */
+const JAREAD=[['お父さん','おとうさん'],['お母さん','おかあさん'],['お兄さん','おにいさん'],['お姉さん','おねえさん'],['お爺さん','おじいさん'],['お婆さん','おばあさん'],['一昨日','おととい'],['明後日','あさって']];
+const jaRead=t=>JAREAD.reduce((x,[a,b])=>x.split(a).join(b),t);
+function speak(text,lang,rate,onend){lang=lang||'zh-CN';text=String(text==null?'':text);if(lang.startsWith('ja'))text=jaRead(text);text=text.replace(/[＋+＝=＊*＃#＆&＄$％%＠@＾^｜|＼\\\/／＿_＜＞<>→←↑↓↔⇔～〜…※★☆●○◎△▲▽▼■□◆◇♪]/g,' ').replace(/\s+/g,' ').trim();
   if(!('speechSynthesis' in window)){toast('このブラウザは音声合成に対応していません');if(onend)onend();return}
   if(!text){if(onend)onend();return}
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;const v=findVoice(lang);if(v)u.voice=v;
