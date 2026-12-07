@@ -142,6 +142,9 @@ textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.78rem}
 .stat small{color:var(--ink2);display:block}
 .cbar{display:grid;grid-template-columns:minmax(120px,200px) 1fr 70px;gap:10px;align-items:center;font-size:.85rem;margin:4px 0}
 @media (max-width:520px){.cbar{grid-template-columns:1fr 70px}.cbar .bar{grid-column:1/-1}}
+.mhelp{margin:8px 0;padding:10px 12px;border:1.5px solid var(--ng);border-radius:10px;background:var(--surface2);font-size:.9rem;line-height:1.6}
+.mhelp ol{margin:6px 0 6px 1.3em;padding:0}.mhelp li{margin:3px 0}.mhelp a{color:var(--accent,inherit);text-decoration:underline}
+.spd .pill{font-size:.85rem}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:.88rem;z-index:20;max-width:90vw}
 @media (prefers-reduced-motion:no-preference){.fb{animation:pop .18s ease-out}@keyframes pop{from{transform:scale(.98);opacity:.4}}}
 
@@ -622,8 +625,11 @@ function render(){renderTabs();renderScope();applyUI();
   {const zs=!((tab==='learn'&&set.cview==='a4')||tab==='make');v.classList.toggle('zs',zs);v.style.setProperty('--cz',set.cz||1)}}
 
 /* ---------- 教材：カード表示 ---------- */
+/* 中国語の音声の速さ（ふつう／ゆっくり／とてもゆっくり）。設定の「音声の速さ」と同じ値 */
+const SPD=[['0.9','🔊 ふつう'],['0.75','🐢 ゆっくり'],['0.55','🐌 とてもゆっくり']];
+const spdChips=()=>`<div class="szrow spd noprint"><b>中国語の速さ</b>${SPD.map(([r,l])=>`<button class="pill" aria-pressed="${Math.abs(set.rate-+r)<.01}" data-act="spd" data-r="${r}">${l}</button>`).join('')}</div>`;
 const szChips=()=>[['s','小'],['m','標準'],['l','大'],['xl','特大']].map(([k,n])=>`<button class="pill" aria-pressed="${Math.abs(set.cz-SIZES[k])<.01}" data-act="cz" data-k="${k}">${n}</button>`).join('');
-const cviewPills=()=>`<div class="chips">${[['a4','A4プリント表示（印刷・PDF・Word・Excel）'],['card','カード表示（スマホ向け）']].map(([k,n])=>`<button class="pill" aria-pressed="${set.cview===k}" data-act="cview" data-k="${k}">${n}</button>`).join('')}</div>${set.cview==='card'?`<div class="szrow noprint"><b>文字サイズ</b>${szChips()}</div>`:''}`;
+const cviewPills=()=>`<div class="chips">${[['a4','A4プリント表示（印刷・PDF・Word・Excel）'],['card','カード表示（スマホ向け）']].map(([k,n])=>`<button class="pill" aria-pressed="${set.cview===k}" data-act="cview" data-k="${k}">${n}</button>`).join('')}</div>${set.cview==='card'?`<div class="szrow noprint"><b>文字サイズ</b>${szChips()}</div>${spdChips()}`:''}`;
 function card(s){return`<div class="card"><span class="lab">${TYPE[s.type]}</span>${rb(s)}${jaDiv(s.ja)}<button class="say" data-act="say" data-t="${esc(zh(s))}" aria-label="音声">🔊</button></div>`}
 function vocabTable(list,opt){opt=opt||{};
   return`<div class="panel tw"><table><thead><tr>${opt.page?'<th>p</th>':''}<th>品</th><th>中国語</th><th>ピンイン</th><th>意味</th><th title="${esc(HSKSRC)}">HSK</th>${HASCK?'<th title="上野の中検語彙表（対策本をもとに作成）">中検</th>':''}<th></th></tr></thead><tbody>${list.map((w,i)=>{
@@ -1425,11 +1431,11 @@ function newLisQ(it){return{ans:[],done:false,ok:false,text:'',show:false,tiles:
 function lisQ(){const it=S.items[S.i],q=S.q,tg=it.target;let prompt;
   if(it.mode==='j2z')prompt=`<b>🎧 日本語を聞いて、中国語で答えなさい</b><div class="prompt"><span class="tag" style="font-size:1rem">${TYPE[tg.type]}</span>の形で作る</div>${q.show?`<div class="prompt">${esc(tg.ja)}</div>`:''}`;
   else prompt=`<b>🎧 中国語の疑問文を聞き、効果音に合わせて答えなさい</b><div class="sub">ピンポン＝肯定、ブー＝否定。人称は答える側に直し（你→我など）、目的語などは聞こえた文と同じにします。</div><div class="tag" id="snd">${esc(q.snd||'効果音を待っています…')}</div>${q.show?`<div class="prompt">${rb(it.qsent)}</div>`:''}`;
-  const tools=`<div class="row"><button class="say" data-act="lplay">🔊 もう一度</button><button class="say" data-act="lshow">${q.show?'文字を隠す':'文字を見る'}</button></div>`;
+  const tools=`<div class="row"><button class="say" data-act="lplay">🔊 もう一度</button><button class="say" data-act="lshow">${q.show?'文字を隠す':'文字を見る'}</button></div>${spdChips()}`;
   const ans=`<div class="ansbox" id="ans" aria-label="解答欄">${q.ans.map((ti,j)=>tile(q.tiles[ti],`data-act="untile" data-j="${j}"`)).join('')}</div>
    <div class="pool">${q.tiles.map((t,i)=>tile(t,`data-act="tile" data-i="${i}"`,q.ans.includes(i))).join('')}</div>
    <div class="row"><input type="text" id="ansIn" style="flex:1 1 220px;width:auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="入力で答える：ピンイン(zhe4 shi4…)または簡体字" value="${esc(q.text||'')}" ${q.done?'disabled':''}>
-   <button class="btn ghost" data-act="mic" ${q.done?'disabled':''}>🎙️ 発音で答える</button></div><div class="sub">ピンイン変換：<span class="py" id="prev">${esc(numToMark(q.text||''))}</span>　（入力があれば入力を、なければタイルを判定します）</div>`;
+   <button class="btn ghost" data-act="mic" ${q.done?'disabled':''}>🎙️ 発音で答える</button></div>${q.mhelp&&!q.done?micHelpHTML(q.mhelp):''}<div class="sub">ピンイン変換：<span class="py" id="prev">${esc(numToMark(q.text||''))}</span>　（入力があれば入力を、なければタイルを判定します）</div>`;
   const fb=q.done?`<div class="fb ${q.ok?'ok':'ng'}"><b class="h">${q.ok?'正解！':'不正解'}</b><div>${q.ok?'':'正解：'}${rb(tg)}</div><div class="sub">${esc(py(tg))}　${esc(tg.ja)}</div>${altNote(tg,q.given)}
     ${it.mode==='qa'?`<div class="sub">聞いた文：${esc(zhSp(it.qsent))}　→　${it.sound==='pp'?'ピンポン(肯定)':'ブー(否定)'}</div>`:''}
     ${q.ok?'':`<div class="sub">あなたの答え：${esc(q.given||'(未入力)')}</div><div class="sub">💡 ${esc(RULES[tg.kind]||RULES.v)}</div>`}
@@ -1443,11 +1449,34 @@ function lisJudge(skip){const it=S.items[S.i],q=S.q,tg=it.target;let given='',ok
   q.done=true;q.ok=ok;q.given=given;playSeq++;record(tg.id,ok);S.res.push({ok,html:`${rb(tg)}<div class="ja">${esc(tg.ja)}</div>`});
   if(ok&&set.auto)speak(zh(tg));renderMain()}
 function micAnswer(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR)return toast('このブラウザは音声認識に対応していません（Chromeなどで利用できます）');
-  try{const r=new SR();r.lang='zh-CN';r.interimResults=false;r.maxAlternatives=3;
-    r.onresult=e=>{const alts=[...e.results[0]].map(x=>x.transcript),tg=zh(S.items[S.i].target);const best=alts.find(x=>normZh(x)===normZh(tg))||alts[0];S.q.text=best;$('#ansIn').value=best;lisJudge(false)};
-    r.onerror=()=>toast('音声を認識できませんでした。マイクの許可を確認してください（公開ページ内では使えない場合があります）');
-    if('speechSynthesis' in window)speechSynthesis.cancel();playSeq++;r.start();toast('🎙️ 中国語で話してください')}catch(e){toast('音声認識を開始できませんでした')}}
+  if(S&&S.q)S.q.mhelp=null;
+  if(!SR)return micFail('nosupport');
+  try{const r=new SR();r.lang='zh-CN';r.interimResults=false;r.maxAlternatives=3;let got=false,err=false;
+    r.onresult=e=>{got=true;const alts=[...e.results[0]].map(x=>x.transcript),tg=zh(S.items[S.i].target);const best=alts.find(x=>normZh(x)===normZh(tg))||alts[0];S.q.text=best;$('#ansIn').value=best;lisJudge(false)};
+    r.onerror=e=>{err=true;micFail(e&&e.error||'')};
+    r.onend=()=>{if(!got&&!err)micFail('no-speech')};
+    if('speechSynthesis' in window)speechSynthesis.cancel();playSeq++;r.start();toast('🎙️ 中国語で話してください')}catch(e){micFail('start')}}
+/* 発音で答えられなかったとき：原因と端末ごとの直し方を、解答欄の下に表示する */
+function micFail(code){if(!S||!S.q||S.q.done){toast('音声を認識できませんでした');return}clearTimeout(toastT);$('#toast').hidden=true;S.q.mhelp=code||'other';renderMain();const m=$('#mhelp');if(m)m.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function micHelpHTML(code){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+  android=/Android/.test(ua),inApp=/ Line\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger|KAKAOTALK/i.test(ua);let framed=false;try{framed=window.top!==window}catch(e){framed=true}
+  const why={'not-allowed':'マイクの使用が許可されていません。','service-not-allowed':'この端末・ブラウザでは、音声認識の使用が許可されていません。','no-speech':'声が聞き取れませんでした。',
+    'audio-capture':'マイクが見つかりません（ほかのアプリがマイクを使っている可能性があります）。','network':'インターネットにつながっていないため、音声を認識できません。',
+    'nosupport':'このブラウザは音声認識に対応していません。','aborted':'音声認識が途中で止まりました。'}[code]||'音声を認識できませんでした。';
+  const st=[];
+  if(code==='no-speech'||code==='aborted'){st.push('「🎙️ 発音で答える」を押して「中国語で話してください」と出たら、すぐに話し始める。','スマホを口に近づけ、静かな場所で、1文を区切らずに続けて話す。')}
+  if(code==='network')st.push('Wi-Fiやモバイル通信がつながっているか確かめる（音声認識はインターネットを使います）。');
+  if(inApp)st.push('LINEなどのアプリの中で開いていると使えません。右上（または下）のメニューから「'+(ios?'Safari':'ブラウザ')+'で開く」を選ぶ。');
+  if(framed)st.push('このページがほかのページ（Googleサイトなど）の中に表示されていると使えないことがあります。<a href="'+esc(location.href)+'" target="_blank" rel="noopener">新しいタブで開く</a>');
+  if(code==='nosupport')st.push(ios?'iPhone・iPadでは Safari で開く。':'Chrome または Edge で開く。');
+  else if(code!=='no-speech'&&code!=='network'&&code!=='aborted'){
+    if(ios){st.push('アドレスバーの「ぁあ」（または「⋯」）→「Webサイトの設定」→「マイク」を「許可」にする。','「設定」アプリ →（「アプリ」→）「Safari」→「マイク」を「確認」か「許可」にする。','それでも使えないときは、「設定」→「一般」→「キーボード」→「音声入力」をオンにし、キーボードに「簡体中国語」を追加してから、もう一度試す。')}
+    else if(android){st.push('アドレスバー左のアイコン →「権限」（または「サイトの設定」）→「マイク」を「許可」にする。','端末の「設定」→「アプリ」→「Chrome」→「権限」→「マイク」を「許可」にする。')}
+    else st.push('アドレスバー左のアイコン →「マイク」を「許可」にして、ページを読み込み直す。','パソコンにマイクがつながっているか、ほかのアプリが使っていないか確かめる。');
+}
+  return `<div class="mhelp" id="mhelp" role="alert"><div class="row" style="justify-content:space-between"><b>🎙️ 発音で答えられませんでした</b><button class="btn ghost sm" data-act="mhclose">閉じる</button></div>
+  <div>${why}</div>${st.length?`<ol>${st.map(x=>'<li>'+x+'</li>').join('')}</ol>`:''}
+  <div class="sub">代わりに、入力欄にピンイン（zhe4 shi4…）か簡体字を入れても答えられます。キーボードのマイク（音声入力）で中国語を入力する方法もあります。</div></div>`}
 
 /* ---------- 単語（一覧・テスト・量詞ドリル） ---------- */
 function vocabPoolAll(){return selU().flatMap(id=>CB[id].vocab)}
@@ -1550,6 +1579,8 @@ const A={
  bkexp(){$('#bk').value=JSON.stringify({prog:PROG,log:LOG,set:Object.assign({},set,{hz:0,hp:0,hj:0}),sel:selIds})},
  bkcopy(){const t=$('#bk');if(!t.value)A.bkexp();t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('コピーしました')).catch(()=>toast('文字列を選択してコピーしてください'))},
  bkimp(){try{const d=JSON.parse($('#bk').value);if(d.prog)PROG=d.prog;if(d.log)LOG=d.log;LS.set('prog',PROG);LS.set('log',LOG);toast('読み込みました');render()}catch(e){toast('読み込めませんでした。書き出した文字列をそのまま貼り付けてください')}},
+ spd(a){set.rate=+a.dataset.r;saveSet();if(S&&S.q){renderMain();if(S.kind==='lis')playLis()}else render();toast('中国語の音声：'+a.textContent.replace(/^\S+ /,''))},
+ mhclose(){if(S&&S.q){S.q.mhelp=null;renderMain()}},
  reset1(a){if(a.dataset.sure){PROG={};LOG={};LS.set('prog',PROG);LS.set('log',LOG);render();toast('リセットしました')}else{a.dataset.sure=1;a.textContent='もう一度押すと全て消えます'}}
 };
 /* ---------- 作る：学習者オリジナル4段道場 ---------- */
