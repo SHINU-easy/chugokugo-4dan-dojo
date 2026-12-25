@@ -429,7 +429,7 @@ td.pyc{font-family:var(--f-py);white-space:nowrap}
 td .syb{display:block;margin:4px 0 0}
 #syldlg{width:min(560px,94vw);max-height:86vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface);color:var(--ink)}#syldlg::backdrop{background:rgba(0,0,0,.45)}
 #syldlg .sylh{display:flex;justify-content:space-between;align-items:center;gap:8px}#syldlg section{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}#syldlg .sylw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}#syldlg .sylw .zh{font-size:1.4rem}#syldlg .sylw a{font-size:.85rem;color:var(--accent)}
-#syldlg table{width:100%;border-collapse:collapse;margin-top:4px}#syldlg th{font-size:.72rem;font-weight:400;color:var(--ink2);text-align:left;padding:2px 6px}#syldlg td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}#syldlg td small{display:block;font-size:.7rem;color:var(--ink2)}#syldlg .nt td{border-top:0;padding-top:0;font-size:.8rem;color:var(--ink2)}
+#syldlg table{width:100%;border-collapse:collapse;margin-top:4px}#syldlg th{font-size:.72rem;font-weight:400;color:var(--ink2);text-align:left;padding:2px 6px}#syldlg td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}#syldlg td small{display:block;font-size:.7rem;color:var(--ink2)}#syldlg td.py a{color:inherit;text-decoration:underline dotted;text-underline-offset:4px}#syldlg .nt td{border-top:0;padding-top:0;font-size:.8rem;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -877,6 +877,7 @@ function sylSplit(z,p){z=String(z).replace(/[^\u4e00-\u9fff]/g,'');const er=z.le
   A=A.filter(a=>a.length===z.length);return A.length===1?A[0].map((x,i)=>({z:z[i],p:x})):null}
 const SYLCAT_I=i=>!i?'':[/^(b|d|g|j|zh|z)$/.test(i)?'無気音':/^(p|t|k|q|ch|c)$/.test(i)?'有気音':'',/^(zh|ch|sh|r)$/.test(i)?'そり舌音':''].filter(Boolean).join('・');
 const SYLCAT_F=f=>/ng$/.test(f)?'奥鼻音（-ng）':/n$/.test(f)?'前鼻音（-n）':/^(a|o|e|er|i|u|ü|-i)$/.test(f)?'基本母音':'複合母音';
+const labHref=p=>'https://shinu-easy.github.io/pinyin-onsetsu-lab/?s='+encodeURIComponent(p.normalize('NFC').toLowerCase());
 function sylHTML(o){if(o.p==='r')return`<tr><td class="zh">${esc(o.z)}</td><td class="py">r</td><td colspan="3" class="sub">儿化：前の音節の終わりで舌先を巻きます。1つの音節には数えません</td></tr>`;
   const b=sylBare(o.p),t=SYLT[b],k=sylTone(o.p),n=[];
   if(t.c===2||t.c===5)n.push(`子音がないので、${b[0]} を使って書きます`);
@@ -885,11 +886,11 @@ function sylHTML(o){if(o.p==='r')return`<tr><td class="zh">${esc(o.z)}</td><td c
   if(t.c===4)n.push('この i は、「イ」ではなく舌先で出す音です');
   if(o.z==='不'&&k===2)n.push('もとは bù。うしろが4声なので2声に変わっています');
   if(o.z==='一'&&(k===2||k===4))n.push('もとは yī。うしろの声調に合わせて変わっています');
-  return`<tr><td class="zh">${esc(o.z)}</td><td class="py">${pyHTML(o.p)}</td><td><b>${t.i||'なし'}</b><small>${SYLCAT_I(t.i)}</small></td><td><b>${t.f}</b><small>${SYLCAT_F(t.f)}</small></td><td><b>${k===5?'軽声':k+'声'}</b></td></tr>${n.length?`<tr class="nt"><td></td><td colspan="4">${n.join('。')}。</td></tr>`:''}`}
+  return`<tr><td class="zh">${esc(o.z)}</td><td class="py"><a href="${labHref(o.p)}" target="_blank" rel="noopener" title="拼音の音節ラボで見る">${pyHTML(o.p)}</a></td><td><b>${t.i||'なし'}</b><small>${SYLCAT_I(t.i)}</small></td><td><b>${t.f}</b><small>${SYLCAT_F(t.f)}</small></td><td><b>${k===5?'軽声':k+'声'}</b></td></tr>${n.length?`<tr class="nt"><td></td><td colspan="4">${n.join('。')}。</td></tr>`:''}`}
 const vlHref=(z,p)=>{const w=String(z).replace(/[（(].*?[)）]/g,''),k=w+'/'+String(p).replace(/[（(].*?[)）]/g,'').replace(/[\s'’·]/g,'').toLowerCase();return Object.prototype.hasOwnProperty.call(VLINK,k)?'https://shinu-easy.github.io/hsk-chuken-vocab/?w='+encodeURIComponent(w)+(VLINK[k]?'&p='+encodeURIComponent(VLINK[k]):''):''};
 function openSyl(ws){let d=$('#syldlg');if(!d){d=document.createElement('dialog');d.id='syldlg';d.className='noprint';d.setAttribute('aria-label','拼音のしくみ');document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d)d.close()})}
   d.innerHTML=`<div class="sylh"><b>拼音のしくみ</b><button class="btn ghost sm" data-act="sylx">閉じる</button></div>`+ws.map(({z,p})=>{const L=sylSplit(z,p),h=vlHref(z,p);
-    return`<section><div class="sylw"><span class="zh" lang="zh-Hans">${esc(z)}</span> <span class="py">${pyHTML(p)}</span><button class="say" data-act="say" data-t="${esc(wSay(z,p))}" aria-label="音声">🔊</button>${h?`<a href="${h}" target="_blank" rel="noopener">語彙一覧で級・意味・例文を見る</a>`:''}</div>${L?`<table><thead><tr><th>字</th><th>拼音</th><th>子音</th><th>母音（もとの形）</th><th>声調</th></tr></thead><tbody lang="zh-Hans">${L.map(sylHTML).join('')}</tbody></table>`:'<p class="sub">この語句は、音節に分けて表示できません。</p>'}</section>`}).join('')+'<p class="sub">声調は、書かれている記号のとおりです（変調や軽声は、変わったあとの形）。</p>';
+    return`<section><div class="sylw"><span class="zh" lang="zh-Hans">${esc(z)}</span> <span class="py">${pyHTML(p)}</span><button class="say" data-act="say" data-t="${esc(wSay(z,p))}" aria-label="音声">🔊</button>${h?`<a href="${h}" target="_blank" rel="noopener">語彙一覧で級・意味・例文を見る</a>`:''}</div>${L?`<table><thead><tr><th>字</th><th>拼音</th><th>子音</th><th>母音（もとの形）</th><th>声調</th></tr></thead><tbody lang="zh-Hans">${L.map(sylHTML).join('')}</tbody></table>`:'<p class="sub">この語句は、音節に分けて表示できません。</p>'}</section>`}).join('')+'<p class="sub">拼音を押すと、「拼音の音節ラボ」でその音節を開けます（インターネットにつながっているとき）。</p><p class="sub">声調は、書かれている記号のとおりです（変調や軽声は、変わったあとの形）。</p>';
   d.showModal();d.scrollTop=0}
 const sylBtn=ws=>`<button class="say syb noprint" data-act="syl" data-w="${esc(JSON.stringify(ws.map(t=>[t.z,t.p])))}" aria-label="拼音のしくみと語彙一覧へのリンクを開く" title="拼音のしくみ・語彙一覧">拼</button>`;
 function vocabTable(list,opt){opt=opt||{};
