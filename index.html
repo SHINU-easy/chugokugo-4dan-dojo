@@ -1818,11 +1818,25 @@ function exportXlsx(){
     sh.set(r+1,1,'HSK：'+HSKSRC+'。*は語法大綱による級、固有＝固有名詞、—＝語彙表になし'+(HASCK?'。中検：上野の中検語彙表（対策本をもとに作成）。*は目安（構成語・文型の級）':''),B.style({sz:9,n:MIN}));
     return sh;
   }
+  function breakSheet(list){
+    var N=list.length,sh=new XSheet('語彙の内訳',4),r=1;sh.widths=[16,9,9,28];
+    sh.merge(r,1,r,4,'語彙の内訳（'+N+'語）',sTL);sh.hts[r]=30;r++;
+    vocBreak(list).forEach(function(b){
+      r++;sh.merge(r,1,r,4,b.t,B.style({sz:12,n:MIN,b:true,h:'left',bt:'medium'}));sh.hts[r]=22;r++;
+      ['区分','語数','割合',''].forEach(function(h,i){sh.set(r,i+1,h,B.style({sz:10,n:MIN,b:true,h:'center',fill:'FFE5E7EB',l:'thin',r:'thin',t:'thin',bt:'thin'}));});r++;
+      b.r.forEach(function(x){var p=x[1]*100/N,e=Math.max(1,Math.round(p*1.6)),bar=new Array(Math.floor(e/8)+1).join('\u2588')+(e%8?'\u2590\u258F\u258E\u258D\u258C\u258B\u258A\u2589'.charAt(e%8):''),base={sz:11,n:MIN,l:'thin',r:'thin',bt:'hair'};
+        sh.set(r,1,x[0],B.style(base));sh.set(r,2,x[1]+'語',B.style(Object.assign({},base,{h:'right'})));sh.set(r,3,p.toFixed(1)+'%',B.style(Object.assign({},base,{h:'right',c:'FF555555'})));
+        sh.set(r,4,bar,B.style(Object.assign({},base,{n:'Arial',sz:10,c:INK})));sh.hts[r]=18;r++;});
+    });
+    r++;sh.merge(r,1,r,4,'割合は語彙一覧に載せた '+N+' 語に対する割合。HSK＝HSK 3.0（2025年版大綱）の級（語法大綱による級も含む）。'+(HASCK?'中検＝上野の中検語彙表の級（目安の級も含む）。':'')+'能＝助動詞。',B.style({sz:9,n:MIN,h:'left',w:true}));sh.hts[r]=30;
+    sh.set(r+2,4,COPY,B.style({sz:8,n:TNR,c:'FF666666',h:'right'}));
+    return sh;
+  }
   for(var p=1;p<=PMAX;p++){
     if(!sel[p])continue;
     sheets.push(false?p1Sheet():(function(){var d=PAGES.filter(function(x){return x.p===p})[0];return d.type==='grammar'?gramSheet(d):vocSheet(d);})());
   }
-  if(set.a4l){var list=sortedVoc(visibleVoc(),set.vsort,set.vdir);if(list.length)sheets.push(listSheet(list));}
+  if(set.a4l){var list=sortedVoc(visibleVoc(),set.vsort,set.vdir);if(list.length){sheets.push(breakSheet(list));sheets.push(listSheet(list));}}
   if(!sheets.length){var e=new XSheet('空',1);e.widths=[40];e.set(1,1,'表示するページがありません',0);sheets.push(e);}
   var files=[];
   files.push({name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map(function(s,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';}).join('')+'</Types>'});
