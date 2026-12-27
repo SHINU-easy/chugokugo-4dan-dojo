@@ -652,7 +652,7 @@ const POSN={名:'名詞',動:'動詞',形:'形容詞',量:'量詞',能:'助動�
 
 /* ---------- state ---------- */
 let set=Object.assign({showPy:true,tone:true,gloss:false,rate:.9,auto:true,ignoreTone:false,dummy:true,count:10,cfmt:'tiles',cq:'ja2zh',weakOnly:false,
-  ans:false,qr:true,a4g:true,a4v:true,a4l:true,toc:false,tocPos:'head',ken:false,kenPos:'tail',nr:false,nrN:'20',nrOrd:'unit',wq:false,wqF:'grp',wqPer:'0',wqN:'0',wqOrd:'unit',wqPy:true,wqHint:false,wqMat:false,wqPt:'no',fk:false,fkW:null,fkN:'0',fkOrd:'word',fkPy:true,fkMat:false,vsort:'py',vdir:1,zoom:'fit',cview:'card',cz:1},LS.get('set',{}));
+  ans:false,qr:true,a4g:true,a4v:true,a4l:true,toc:false,tocPos:'head',ken:false,kenPos:'tail',nr:false,nrN:'20',nrOrd:'unit',wq:false,wqF:'grp',wqPer:'0',wqN:'0',wqOrd:'unit',wqPy:true,wqHint:false,wqMat:false,wqPt:'no',fk:false,fkW:null,fkN:'0',fkOrd:'word',fkPy:true,fkMat:false,fkPt:'no',vsort:'py',vdir:1,zoom:'fit',cview:'card',cz:1},LS.get('set',{}));
 if(!set.ansV2){set.ans=false;set.ansV2=1}
 set.cview='a4';
 set.hz=set.hp=set.hj=false;   /* 隠す設定は起動のたびに解除（開いたら全部見えるように） */
@@ -824,13 +824,15 @@ function parseUnits(s){if(!s)return null;s=String(s).trim().toLowerCase();if(s==
   const r=new Set();s.split(/[,、]/).forEach(p=>{const id=CATS.findIndex(c=>c.id===p.trim());if(id>=0){r.add(id);return}const m=p.trim().match(/^(\d+)(?:-(\d+))?$/);if(!m)return;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=a;i<=b;i++)if(i>=1&&i<=CATS.length)r.add(i-1)});
   return r.size?[...r].sort((a,b)=>a-b):null}
 function readSpec(){const o={},q=new URLSearchParams(location.search),hs=new URLSearchParams(location.hash.replace(/^#/,''));
-  ['u','tab','view','size'].forEach(k=>{const m=document.querySelector('meta[name="cj4-'+k+'"]');const v=hs.get(k)||q.get(k)||(m&&m.content);if(v)o[k]=v});
+  ['u','tab','view','size','fk'].forEach(k=>{const m=document.querySelector('meta[name="cj4-'+k+'"]');const v=hs.get(k)||q.get(k)||(m&&m.content);if(v)o[k]=v});
   const bare=location.hash.replace(/^#/,'');if(bare&&!bare.includes('=')&&CATS.some(c=>c.id===bare)){o.u=bare;o.tab='learn';o.view='a4'}   /* 偶数ページのQRコード */
   return o}
 function applySpec(o){let ch=false;const u=parseUnits(o.u);
   if(u){selIds=u.map(i=>CATS[i].id);learnCat=selIds[0];ch=true}
   if(['learn','compose','listen','vocab','make','pair','stats'].includes(o.tab)){tab=o.tab;ch=true}
   if(o.view==='a4'||o.view==='card'){set.cview=o.view;if(o.view==='card'){set.hz=true;set.hj=true;set.hp=false}else{set.hz=set.hp=set.hj=false}ch=true}
+  const fw=(o.fk||'').split(',').filter(w=>D.fkm.some(m=>m[0]===w));
+  if(fw.length){if(!u)selIds=CATS.map(c=>c.id);tab='compose';set.cq='adv';set.fkW=fw;ch=true}
   if(SIZES[o.size]){set.cz=SIZES[o.size];ch=true}
   return ch}
 const unitsText=ids=>{const ix=CATS.map((c,i)=>ids.includes(c.id)?i+1:0).filter(Boolean),out=[];
@@ -1483,10 +1485,16 @@ function fkList(){var L=fkPool(),n=+set.fkN||0;if(!n&&set.fkOrd!=='rand')return 
   if(n){/* 選んだ副詞から、できるだけ同じ数ずつ */var c={};X=X.map(function(q){c[q.w]=(c[q.w]||0)+1;return [c[q.w],q];}).sort(function(a,b){return a[0]-b[0];}).slice(0,n).map(function(x){return x[1];});}
   return set.fkOrd==='rand'?nrShuf(X,r):L.filter(function(q){return X.indexOf(q)>=0;});}
 function fkBar(){return '<div class="fkw"><span class="sub">副詞</span>'+D.fkm.map(function(m){return '<button type="button" class="pill" data-act="fkw" data-w="'+m[0]+'" aria-pressed="'+fkOn(m[0])+'">'+m[0]+'</button>';}).join('')+'<button type="button" class="btn ghost sm" data-act="fkall">すべて選ぶ</button><button type="button" class="btn ghost sm" data-act="fknone">すべて外す</button></div>';}
-function fkPages(){var L=fkList(),tot=Math.ceil(L.length/12),h='';
-  for(var g=0;g<tot;g++){var B=L.slice(g*12,g*12+12),c=['',''],has=function(a){return B.some(function(q){return a.indexOf(q.w)>=0;});};
-    B.forEach(function(q,j){c[j<6?0:1]+='<div class="wq1"><div class="wqj"><b>'+(g*12+j+1)+')</b> <span class="wqx">'+esc(q.ja)+'</span>'+(q.note?'<span class="wqt">〔'+esc(q.note)+'〕</span>':'')+'<span class="wqs">第'+(q.u+1)+'課'+(q.p==='副詞を加える練習'?'までの語':' p.'+q.p)+'</span></div><div class="wqz">'+esc(q.sz)+'<b class="ad">＋'+q.w+'</b><span class="wqt">（'+esc(q.sja)+'）</span></div><div class="wql"><span class="wqa">'+esc(zh(q))+'</span></div>'+(set.fkPy?'<div class="wql py"><span class="wqa">'+esc(py(q))+'</span></div>':'')+'</div>';});
-    h+='<section class="page wq fk" data-p="fk'+(g+1)+'"><div class="wqh">日本語に合うように、＋の副詞を加えて中国語の文を書き直しなさい。'+(set.fkPy?'また、その拼音も書きなさい。':'')+(has(['太'])?'（“很”は取る。“了”を足す文もある。）':has(['非常','有点儿','最'])?'（“很”は取る。）':'')+'<span class="wqpn">副詞を加える '+(g+1)+'/'+tot+'</span></div><div class="wqc"><div>'+c[0]+'</div><div>'+c[1]+'</div></div><div class="copy">'+COPY+'</div></section>';}
+function fkPtOn(){return set.fkPt&&set.fkPt!=='no';}
+function fkPtT(){return set.fkPt==='blank'?'（　　）点':'（'+set.fkPt+'点）';}
+function fkFull(){return set.fkPt==='blank'?'':String(fkList().length*(+set.fkPt));}
+function fkHead(B){var has=function(a){return B.some(function(q){return a.indexOf(q.w)>=0;});};
+  return '日本語に合うように、＋の副詞を加えて中国語の文を書き直しなさい。'+(set.fkPy?'また、その拼音も書きなさい。':'')+(has(['太'])?'（“很”は取る。“了”を足す文もある。）':has(['非常','有点儿','最'])?'（“很”は取る。）':'');}
+function fkSrc(q){return '第'+(q.u+1)+'課'+(q.p==='副詞を加える練習'?'までの語':' p.'+q.p);}
+function fkPages(){var L=fkList(),tot=Math.ceil(L.length/12),h='',pt=fkPtOn();
+  for(var g=0;g<tot;g++){var B=L.slice(g*12,g*12+12),c=['',''];
+    B.forEach(function(q,j){c[j<6?0:1]+='<div class="wq1"><div class="wqj"><b>'+(g*12+j+1)+')</b> <span class="wqx">'+esc(q.ja)+'</span>'+(q.note?'<span class="wqt">〔'+esc(q.note)+'〕</span>':'')+(pt?'<span class="wqs pt">'+fkPtT():'<span class="wqs">'+fkSrc(q))+'</span></div><div class="wqz">'+esc(q.sz)+'<b class="ad">＋'+q.w+'</b><span class="wqt">（'+esc(q.sja)+'）</span></div><div class="wql"><span class="wqa">'+esc(zh(q))+'</span></div>'+(set.fkPy?'<div class="wql py"><span class="wqa">'+esc(py(q))+'</span></div>':'')+'</div>';});
+    h+='<section class="page wq fk" data-p="fk'+(g+1)+'"><div class="wqh">'+fkHead(B)+'<span class="wqpn">副詞を加える '+(g+1)+'/'+tot+'</span></div>'+(pt&&g===0?'<div class="wqnm">組<u style="width:60px"></u>番<u style="width:60px"></u>氏名<u style="width:260px"></u>得点<u style="width:80px"></u>／ '+(fkFull()||'　　')+' 点</div>':'')+'<div class="wqc"><div>'+c[0]+'</div><div>'+c[1]+'</div></div><div class="copy">'+COPY+'</div></section>';}
   return h;}
 function fkMat(){var M=D.fkm.filter(function(m){return fkOn(m[0]);});if(!M.length)return '';
   return '<section class="page fkm" data-p="fkm"><h2>副詞のまとめ</h2><table><tr><th>副詞</th><th style="width:118px">意味</th><th style="width:215px">置く場所</th><th>例文</th><th style="width:318px">気を付けること</th></tr>'+M.map(function(m){return '<tr><td class="w">'+m[0]+'<i>'+m[1]+'</i></td><td>'+m[2]+'</td><td>'+m[3]+'</td><td><span class="z">'+m[4]+'</span><br>'+m[5]+'</td><td>'+m[6]+'</td></tr>';}).join('')+'</table>'
@@ -1681,8 +1689,10 @@ function vA4(v){
     <label>問題数<select data-set="fkN">${['12','24','36','48','0'].map(n=>`<option value="${n}" ${String(set.fkN)===n?'selected':''}>${n==='0'?'すべて':n+'問'}</option>`).join('')}</select></label>
     <label>順番<select data-set="fkOrd"><option value="word" ${set.fkOrd!=='rand'?'selected':''}>副詞ごと</option><option value="rand" ${set.fkOrd==='rand'?'selected':''}>ばらばら</option></select></label>
     <label><input type="checkbox" data-set="fkPy" ${set.fkPy?'checked':''}>拼音も書かせる</label>
+    <label title="1枚目に組・番・氏名・得点の欄を付け、問いごとに配点を書く">小テストの欄<select data-set="fkPt">${[['no','付けない'],['blank','配点は空欄'],['1','1問1点'],['2','1問2点'],['3','1問3点'],['4','1問4点'],['5','1問5点']].map(x=>`<option value="${x[0]}" ${set.fkPt===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
     <button class="btn ghost sm" data-act="fknew" title="問題数をしぼったとき・「ばらばら」の問題を選び直す">問題を選び直す</button>
     <label><input type="checkbox" data-set="fkMat" ${set.fkMat?'checked':''}>副詞のまとめ（1枚）</label>
+    <button class="btn ghost sm" data-act="fkword" title="副詞を加える練習だけを、直しやすいWord（.docx）に書き出す。課・副詞・問題数・小テストの欄・模範解答は、今の設定のとおり">副詞の練習をWordに</button>
    </div>${set.fk||set.fkMat?fkBar():''}
    <div class="row" style="margin-top:8px"><button class="btn" data-act="pdf">PDF（印刷）</button><button class="btn ghost" data-act="word">Word</button><button class="btn ghost" data-act="xls">Excel</button><span class="sub" id="a4info"></span></div>
    <div class="sub">範囲は上の「出題・表示範囲」の単元に連動します。PDF保存は印刷画面で「PDFに保存」・A4横・余白なし・背景のグラフィックをオン。</div></div>`+hideBar()+`<div class="a4wrap"><main id="doc" data-hid></main></div>`;
@@ -1712,8 +1722,8 @@ function exportData(){
 }
 function dl(name,blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);}
 /* ---- v108：疑問詞疑問文をWord（.docx）に書き出す ---- */
-function wqDocx(){
-  var L=wqList(),pt=wqPtOn(),one=set.wqF==='one',JA='BIZ UDPMincho',ZH='KaiTi',PY='SimSun';
+function wqDocx(fk){
+  var L=fk?fkList():wqList(),pt=fk?fkPtOn():wqPtOn(),one=set.wqF==='one',WPY=fk?set.fkPy:set.wqPy,MAT=fk?set.fkMat&&D.fkm.some(function(m){return fkOn(m[0]);}):set.wqMat,JA='BIZ UDPMincho',ZH='KaiTi',PY='SimSun';
   if(!L.length)return null;
   var R=function(x,f,sz,o){o=o||{};return '<w:r><w:rPr><w:rFonts w:ascii="'+f+'" w:hAnsi="'+f+'" w:eastAsia="'+f+'" w:cs="'+f+'"'+(f===JA?'':' w:hint="eastAsia"')+'/>'+(o.b?'<w:b/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/>'+(f===JA?'':'<w:lang w:val="zh-CN" w:eastAsia="zh-CN"/>')+'</w:rPr><w:t xml:space="preserve">'+esc(x)+'</w:t></w:r>';},
     TAB='<w:r><w:tab/></w:r>',CW=7449,
@@ -1721,22 +1731,29 @@ function wqDocx(){
       +(o.line?'<w:pBdr><w:bottom w:val="dotted" w:sz="4" w:space="0" w:color="555555"/><w:between w:val="dotted" w:sz="4" w:space="0" w:color="555555"/></w:pBdr>':o.rule?'<w:pBdr><w:bottom w:val="single" w:sz="'+o.rule+'" w:space="1" w:color="'+(o.rule>4?'000000':'BBBBBB')+'"/></w:pBdr>':'')
       +'<w:tabs><w:tab w:val="right" w:pos="'+CW+'"/></w:tabs><w:snapToGrid w:val="0"/><w:spacing w:before="'+(o.bf||0)+'" w:after="'+(o.af||0)+'" w:line="'+(o.lh||300)+'" w:lineRule="'+(o.lh?'exact':'auto')+'"/>'+(o.ind!=null?'<w:ind w:left="'+o.ind+'"/>':'')+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+body+'</w:p>';},
     src=function(q){return '第'+(CATS.findIndex(function(c){return c.id===q.cat;})+1)+'課 p.'+q.p+q.n;},
-    PT=pt?TAB+R(wqPtT(),JA,18):'',
+    PT=pt?TAB+R(fk?fkPtT():wqPtT(),JA,18):'',
     hint=function(q){return set.wqHint?R('（'+wqRef(q.ref)+'）',JA,16,{c:'444444'}):'';},
-    lines=function(q,ind,last){var a=set.ans;return para(a?R(zh(q),ZH,23,{c:'CC0000'}):'',{lh:360,ind:ind,line:1,next:set.wqPy||!last})+(set.wqPy?para(a?R(py(q),PY,20,{c:'CC0000'}):'',{lh:360,ind:ind,line:1,next:!last}):'');},
+    lines=function(q,ind,last){var a=set.ans;return para(a?R(zh(q),ZH,23,{c:'CC0000'}):'',{lh:fk?345:360,ind:ind,line:1,next:WPY||!last})+(WPY?para(a?R(py(q),PY,20,{c:'CC0000'}):'',{lh:fk?345:360,ind:ind,line:1,next:!last}):'');},
     sect=function(cols,type){return '<w:sectPr>'+(type==='last'?'':'')+'<w:footerReference w:type="default" r:id="rId3"/><w:type w:val="'+(type==='page'?'nextPage':'continuous')+'"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="600" w:right="720" w:bottom="620" w:left="720" w:header="300" w:footer="300" w:gutter="0"/><w:cols w:num="'+cols+'" w:space="500"/></w:sectPr>';},
     body='';
-  if(set.wqMat){
+  if(fk&&MAT){var CWS=[1300,1900,3300,4300,4598],cell=function(w,x,h){return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(h?'<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+x+'</w:tc>';},row=function(c,h){return '<w:tr><w:trPr><w:cantSplit/></w:trPr>'+c.map(function(x,i){return cell(CWS[i],x,h);}).join('')+'</w:tr>';},J=function(x){return para(R(x,JA,15),{lh:205,next:false});},bd=['top','left','bottom','right','insideH','insideV'].map(function(b){return '<w:'+b+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>';}).join('');
+    body+=para(R('副詞のまとめ',JA,28,{b:1}),{jc:'center',af:40})+'<w:tbl><w:tblPr><w:tblW w:w="15398" w:type="dxa"/><w:tblBorders>'+bd+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+CWS.map(function(w){return '<w:gridCol w:w="'+w+'"/>';}).join('')+'</w:tblGrid>'
+      +row(['副詞','意味','置く場所','例文','気を付けること'].map(J),1)+D.fkm.filter(function(m){return fkOn(m[0]);}).map(function(m){return row([para(R(m[0],ZH,26,{b:1}),{lh:300,jc:'center',next:false})+para(R(m[1],PY,16),{lh:205,jc:'center',next:false}),J(m[2]),J(m[3]),para(R(m[4],ZH,23),{lh:290,next:false})+J(m[5]),J(m[6])]);}).join('')+'</w:tbl>'
+      +(fkOn('也')||fkOn('都')?para(R('◆ “也”“都”のある文は、反復疑問文にできない。“吗”を使う（○ ',JA,16)+R('你也喜欢看书吗？',ZH,20)+R('　× ',JA,16)+R('你也喜欢不喜欢看书？',ZH,20)+R('）。2つを使うときは“也都”の順。',JA,16),{lh:280,bf:60,next:false}):'')
+      +'<w:p><w:pPr><w:spacing w:line="20" w:lineRule="exact"/>'+sect(1,'page')+'</w:pPr></w:p>';}
+  if(!fk&&set.wqMat){
     body+=para(R('よく使われる疑問詞など',JA,30,{b:1}),{jc:'center',af:80});
     D.wqm.forEach(function(m){body+=para(R(m.h,JA,22,{b:1}),{rule:8,bf:100,af:60})+'<w:tbl><w:tblPr><w:tblW w:w="15398" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+m.g.map(function(){return '<w:gridCol w:w="3849"/>';}).join('')+'</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>'
       +m.g.map(function(g){return '<w:tc><w:tcPr><w:tcW w:w="3849" w:type="dxa"/></w:tcPr>'+para(R(g.j,JA,16),{lh:240})+para(R(g.z,ZH,28,{b:1})+R(' '+g.t,JA,16),{lh:400})+para(R(g.p,PY,20),{lh:290})
         +g.r.map(function(r){return para(R(r[0]+'　',JA,15,{c:'444444'})+R(r[1],ZH,25)+R('　'+r[2],PY,20),{lh:350});}).join('')+'</w:tc>';}).join('')+'</w:tr></w:tbl>';});
     body+='<w:p><w:pPr><w:spacing w:line="20" w:lineRule="exact"/>'+sect(1,'page')+'</w:pPr></w:p>';}
-  body+=para(R((one?'日本語に合うように、【　】の部分をたずねる中国語の疑問文を書きなさい。':'日本語に合うように、中国語の文の【　】の部分をたずねる疑問文を書きなさい。')+(set.wqPy?'また、その拼音も書きなさい。':''),JA,21,{b:1}),{af:pt?0:80});
-  if(pt)body+=para(R('組 ＿＿＿＿　番 ＿＿＿＿　氏名 ＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿　　得点 ＿＿＿＿ ／ '+(wqFull()||'　　')+' 点',JA,21),{bf:80,af:100});
-  body+='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>'+sect(1,set.wqMat?'page':'cont')+'</w:pPr></w:p>';
+  body+=para(R(fk?fkHead(L):(one?'日本語に合うように、【　】の部分をたずねる中国語の疑問文を書きなさい。':'日本語に合うように、中国語の文の【　】の部分をたずねる疑問文を書きなさい。')+(set.wqPy?'また、その拼音も書きなさい。':''),JA,21,{b:1}),{af:pt?0:80});
+  if(pt)body+=para(R('組 ＿＿＿＿　番 ＿＿＿＿　氏名 ＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿　　得点 ＿＿＿＿ ／ '+((fk?fkFull():wqFull())||'　　')+' 点',JA,21),{bf:80,af:100});
+  body+='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>'+sect(1,MAT?'page':'cont')+'</w:pPr></w:p>';
   var end=function(){return para('',{lh:100,rule:4,af:60,next:false});};
   L.forEach(function(x){
+    if(fk){var q=x,o=q.sz.length*13+q.sja.length*8.2+q.w.length*13+46>345;
+      body+=para(R(q.ja,JA,20)+(q.note?R('　〔'+q.note+'〕',JA,16,{c:'444444'}):'')+(pt?PT:TAB+R(fkSrc(q),JA,13,{c:'888888'})),{num:0,lh:320})+para(R(q.sz,ZH,26)+R('　＋',JA,20,{b:1})+R(q.w,ZH,26,{b:1})+(o?'':R('　（'+q.sja+'）',JA,16,{c:'444444'})),{lh:380,ind:460})+(o?para(R('（'+q.sja+'）',JA,16,{c:'444444'}),{lh:230,ind:460}):'')+lines(q,460)+para('',{lh:90,rule:4,af:40,next:false});return;}
     if(one){x.q.forEach(function(q){body+=para(R(q.ja,JA,20)+(pt?PT:TAB+R(src(q),JA,13,{c:'888888'})),{num:0,lh:320})+para(R(q.mz,ZH,26)+hint(q),{lh:380,ind:460})+lines(q,460)+end();});return;}
     var ja=x.s.sja,z=x.s.sz.length*13+(ja.length*8.2)+30>(pt?365:310);
     body+=para(R(x.s.sz,ZH,26)+(z?'':R('　'+ja,JA,16,{c:'444444'}))+(pt?'':TAB+R(src(x.s),JA,13,{c:'888888'})),{num:0,lh:380})+(z?para(R(ja,JA,16,{c:'444444'}),{lh:230,ind:460}):'');
@@ -1750,7 +1767,7 @@ function wqDocx(){
     {name:'word/_rels/document.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'},
     {name:'word/styles.xml',data:X+'<w:styles '+NS+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="'+JA+'" w:hAnsi="'+JA+'" w:eastAsia="'+JA+'"/><w:sz w:val="20"/><w:lang w:val="en-US" w:eastAsia="ja-JP"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="a"><w:name w:val="Normal"/></w:style></w:styles>'},
     {name:'word/numbering.xml',data:X+'<w:numbering '+NS+'><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="multilevel"/>'+lvl(0,'%1)',460,460)+lvl(1,'(%2)',860,400)+'</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>'},
-    {name:'word/footer1.xml',data:X+'<w:ftr '+NS+'><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="15398"/></w:tabs></w:pPr>'+R('疑問詞疑問文　',JA,14)+fld('PAGE')+R('/',JA,14)+fld('NUMPAGES')+TAB+R(COPY,JA,14)+'</w:p></w:ftr>'},
+    {name:'word/footer1.xml',data:X+'<w:ftr '+NS+'><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="15398"/></w:tabs></w:pPr>'+R(fk?'副詞を加える練習　':'疑問詞疑問文　',JA,14)+fld('PAGE')+R('/',JA,14)+fld('NUMPAGES')+TAB+R(COPY,JA,14)+'</w:p></w:ftr>'},
     {name:'word/document.xml',data:X+'<w:document '+NS+'><w:body>'+body+sect(2,'cont')+'</w:body></w:document>'}]);}
 function exportWord(){
   syncSel();
@@ -2778,6 +2795,7 @@ Object.assign(A,{
   ptprint(a){PT.doc=a.dataset.k;render();toast('印刷画面で、用紙A4・横、余白なし、背景のグラフィックをオンにしてください');setTimeout(()=>{try{window.print()}catch(e){}},400)},
   ptdocx(){PT.doc='';render()},
   nrnew(){set.nrSeed=1+Math.floor(Math.random()*1e9);saveSet();renderDoc();toast('並べ替え問題を作り直しました')},
+  fkword(){syncSel();const b=wqDocx(true);if(!b)return toast(D.fkm.some(m=>fkOn(m[0]))?'選んだ課には副詞の問題がありません（第3課から）':'副詞を1つ以上選んでください');dl('副詞を加える練習'+(set.ans?'_模範解答':'')+'.docx',new Blob([b],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));toast('副詞の練習だけのWordファイルを書き出しました。問題を消すと、番号は自動で振り直されます')},
   wqword(){syncSel();const b=wqDocx();if(!b)return toast('選んだ課には疑問詞疑問文がありません（第3課から）');dl('疑問詞疑問文'+(set.ans?'_模範解答':'')+'.docx',new Blob([b],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));toast('疑問詞疑問文だけのWordファイルを書き出しました。問題を消すと、番号は自動で振り直されます')},
   fkw(b){const a=D.fkm.map(m=>m[0]),w=b.dataset.w;const n=a.filter(x=>x===w?!fkOn(x):fkOn(x));set.fkW=n.length===a.length?null:n;saveSet();render()},
   fkall(){set.fkW=null;saveSet();render()},fknone(){set.fkW=[];saveSet();render()},
@@ -2806,7 +2824,7 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-set]');i
   set[k]=val;
   if(k==='hz'||k==='hp'||k==='hj'){applyUI();clearRev();return}
   saveSet();applyUI();
-  if(['a4g','a4v','a4l','ans','qr','zoom','toc','tocPos','ken','kenPos','nr','nrN','nrOrd','wq','wqF','wqPer','wqN','wqOrd','wqPy','wqHint','wqMat','wqPt','fk','fkN','fkOrd','fkPy','fkMat'].includes(k)){if(tab==='make'||k==='fk'||k==='fkMat')render();else renderDoc();return}
+  if(['a4g','a4v','a4l','ans','qr','zoom','toc','tocPos','ken','kenPos','nr','nrN','nrOrd','wq','wqF','wqPer','wqN','wqOrd','wqPy','wqHint','wqMat','wqPt','fk','fkN','fkOrd','fkPy','fkMat','fkPt'].includes(k)){if(tab==='make'||k==='fk'||k==='fkMat')render();else renderDoc();return}
   if(k==='vsort'){render();return}
   if(['cfmt','cq','weakOnly','dummy','ignoreTone','count'].includes(k)){if(!S)render();return}
   if(['showPy','tone','gloss'].includes(k)){if(S)renderMain();else if(tab!=='learn'||true)render()}});
