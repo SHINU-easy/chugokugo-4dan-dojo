@@ -1707,7 +1707,7 @@ function wqDocx(){
     {name:'word/document.xml',data:X+'<w:document '+NS+'><w:body>'+body+sect(2,'cont')+'</w:body></w:document>'}]);}
 function exportWord(){
   syncSel();
-  var INK='#0b3d91',ZHF='font-family:"KaiTi","楷体","KaiTi_GB2312","STKaiti",serif;mso-ascii-font-family:KaiTi;mso-hansi-font-family:KaiTi;mso-fareast-font-family:KaiTi',SER='font-family:"BIZ UDPMincho","BIZ UDP明朝 Medium","UD Digi Kyokasho NP-R","MS PMincho",serif;mso-fareast-font-family:"BIZ UDP明朝 Medium"',TNR='font-family:"SimSun","宋体","Songti SC",serif;mso-ascii-font-family:SimSun;mso-hansi-font-family:SimSun;mso-fareast-font-family:SimSun';
+  var INK='#0b3d91',ZHF="font-family:'KaiTi','楷体','KaiTi_GB2312','STKaiti',serif;mso-ascii-font-family:KaiTi;mso-hansi-font-family:KaiTi;mso-fareast-font-family:KaiTi",SER="font-family:'BIZ UDPMincho','BIZ UDP明朝 Medium','UD Digi Kyokasho NP-R','MS PMincho',serif;mso-fareast-font-family:'BIZ UDP明朝 Medium'",TNR="font-family:'SimSun','宋体','Songti SC',serif;mso-ascii-font-family:SimSun;mso-hansi-font-family:SimSun;mso-fareast-font-family:SimSun";
   function sv(v,k,m){var r=showTxt(v==null?'':v,k,m);return esc(r==null?'':r);}
   function pageBreak(first){return first?'':'<div style="page-break-before:always;mso-break-type:page-break;height:0;line-height:0;font-size:1pt">&nbsp;</div>';}
   var K=1;function fs(x){return +(x*K).toFixed(2);}
@@ -1733,8 +1733,8 @@ function exportWord(){
   }
   function fitGram(d){
     var box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0;width:1058px;font-size:10pt';document.body.appendChild(box);
-    var out,LIM=690;
-    for(K=1;K>=0.55;K-=0.05){out=wGram(d);box.innerHTML=out;if(box.scrollHeight<=LIM)break;}
+    var out,LIM=660;
+    for(K=1.6;K>=0.55;K-=0.05){out=wGram(d);box.innerHTML=out;if(box.scrollHeight<=LIM&&![].some.call(box.querySelectorAll('td table'),function(t){return t.offsetWidth>t.parentNode.clientWidth+1;}))break;}
     document.body.removeChild(box);K=1;return out;
   }
   function wVoc(d){
@@ -1793,8 +1793,8 @@ function exportWord(){
     for(pg=0;pg*per<list.length;pg++){
       var sl=list.slice(pg*per,(pg+1)*per);
       h+=pageBreak()+'<h2 style="'+SER+';font-size:15pt;font-weight:normal;margin:0 0 4pt"><span style="font-size:11pt">語彙 '+(pg+2)+'／'+(Math.ceil(list.length/per)+1)+'</span>&nbsp;&nbsp;語彙一覧（'+label+'・'+list.length+'語）&nbsp;&nbsp;<span style="font-size:8.5pt">'+posCount(list)+'</span></h2><table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;font-size:7.5pt"><tr>';
-      for(c=0;c<3;c++)h+='<td colspan="6" valign="top" style="border-right:'+(c<2?'1pt solid #999':'0')+'">'+'<table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%"><tr style="'+SER+';font-size:7pt;color:#444"><td>No.</td><td>p</td><td>品</td><td>拼音</td><td align="center">漢語</td><td>意味</td><td>HSK</td>'+(HASCK?'<td>中検</td>':'')+'</tr>'+
-        sl.slice(c*PERCOL,(c+1)*PERCOL).map(function(v,k){return '<tr><td style="color:#444">'+(pg*per+c*PERCOL+k+1)+'</td><td>'+v.p+'</td><td>'+esc(v.pos)+'</td><td style="'+TNR+'">'+sv(v.py,'py')+'</td><td align="center" style="'+ZHF+';font-size:9pt">'+sv(v.zh,'zh')+'</td><td style="'+SER+'">'+sv(v.ja,'ja')+'</td><td style="'+TNR+'">'+esc(lvH(v.hsk).replace('級','').replace('固有','固'))+'</td>'+(HASCK?'<td>'+esc(lvC(v.ck))+'</td>':'')+'</tr>';}).join('')+'</table></td>';
+      for(c=0;c<3;c++)h+='<td colspan="6" valign="top" style="border-right:'+(c<2?'1pt solid #999':'0')+'">'+'<table width="100%" cellspacing="0" cellpadding="1" style="border-collapse:collapse;width:100%;font-size:7.5pt;white-space:nowrap"><tr style="'+SER+';font-size:7pt;color:#444"><td>No.</td><td>p</td><td>品</td><td>拼音</td><td align="center">漢語</td><td>意味</td><td>HSK</td>'+(HASCK?'<td>中検</td>':'')+'</tr>'+
+        sl.slice(c*PERCOL,(c+1)*PERCOL).map(function(v,k){return '<tr><td style="color:#444">'+(pg*per+c*PERCOL+k+1)+'</td><td>'+v.p+'</td><td>'+esc(v.pos)+'</td><td style="'+TNR+'">'+sv(v.py,'py')+'</td><td align="center" style="'+ZHF+';font-size:9pt">'+sv(v.zh,'zh')+'</td><td style="'+SER+';white-space:normal">'+sv(v.ja,'ja')+'</td><td style="'+TNR+'">'+esc(lvH(v.hsk).replace('級','').replace('固有','固'))+'</td>'+(HASCK?'<td>'+esc(lvC(v.ck))+'</td>':'')+'</tr>';}).join('')+'</table></td>';
       h+='</tr></table>';
     }
     return h;
