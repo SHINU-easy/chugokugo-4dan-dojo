@@ -434,6 +434,10 @@ td.pyc{font-family:var(--f-py);white-space:nowrap}
 #doc .wqt{font:10.5px var(--f-ja);color:#444;margin-left:12px}
 #doc .wql{border-bottom:1px dotted #555;height:22px;margin:3px 0 0 22px;font-family:var(--f-zh);font-size:15px;line-height:22px;white-space:nowrap;box-sizing:border-box}
 #doc .wql.py{font-family:var(--f-py);font-size:13px}
+#doc .wqs.pt{font-size:11.5px;color:#000;top:0}
+#doc .wqi .wqj.pt{padding-right:62px}
+#doc .wqnm{font-size:13px;height:28px;line-height:24px;white-space:nowrap}
+#doc .wqnm u{display:inline-block;height:22px;border-bottom:1px solid #000;text-decoration:none;margin:0 16px 0 5px;vertical-align:top}
 #doc .wqa{visibility:hidden;color:#c00}
 #doc.ans .wqa{visibility:visible}
 #doc .wq2{border-bottom:1px solid #bbb;padding:5px 0 7px;box-sizing:border-box}
@@ -629,7 +633,7 @@ const POSN={名:'名詞',動:'動詞',形:'形容詞',量:'量詞',能:'助動�
 
 /* ---------- state ---------- */
 let set=Object.assign({showPy:true,tone:true,gloss:false,rate:.9,auto:true,ignoreTone:false,dummy:true,count:10,cfmt:'tiles',cq:'ja2zh',weakOnly:false,
-  ans:false,qr:true,a4g:true,a4v:true,a4l:true,toc:false,tocPos:'head',ken:false,kenPos:'tail',nr:false,nrN:'20',nrOrd:'unit',wq:false,wqF:'grp',wqPer:'0',wqN:'0',wqOrd:'unit',wqPy:true,wqHint:false,wqMat:false,vsort:'py',vdir:1,zoom:'fit',cview:'card',cz:1},LS.get('set',{}));
+  ans:false,qr:true,a4g:true,a4v:true,a4l:true,toc:false,tocPos:'head',ken:false,kenPos:'tail',nr:false,nrN:'20',nrOrd:'unit',wq:false,wqF:'grp',wqPer:'0',wqN:'0',wqOrd:'unit',wqPy:true,wqHint:false,wqMat:false,wqPt:'no',vsort:'py',vdir:1,zoom:'fit',cview:'card',cz:1},LS.get('set',{}));
 if(!set.ansV2){set.ans=false;set.ansV2=1}
 set.cview='a4';
 set.hz=set.hp=set.hj=false;   /* 隠す設定は起動のたびに解除（開いたら全部見えるように） */
@@ -1421,21 +1425,25 @@ function wqList(){var seed=set.wqSeed||(set.wqSeed=1+Math.floor(Math.random()*1e
 function wqCount(){return wqList().reduce(function(a,x){return a+x.q.length;},0);}
 /* 1文にまとめる形の高さ（px）。上の #doc .wq2 などの大きさと対になる */
 function wqH(n){return 37+n*(46+(set.wqPy?25:0));}
-function wqPack(L){var pg=1,col=0,h=0,at=[];L.forEach(function(x){var y=wqH(x.q.length);if(h+y>690){h=0;if(++col>1){col=0;pg++;}}at.push([pg-1,col]);h+=y;});return {pg:L.length?pg:0,at:at};}
+function wqPack(L){var pg=1,col=0,h=0,at=[];L.forEach(function(x){var y=wqH(x.q.length);if(h+y>(pg===1&&wqPtOn()?668:690)){h=0;if(++col>1){col=0;pg++;}}at.push([pg-1,col]);h+=y;});return {pg:L.length?pg:0,at:at};}
 function wqTot(){var L=wqList();return set.wqF==='one'?Math.ceil(wqCount()/12):wqPack(L).pg;}
+function wqPtOn(){return set.wqPt&&set.wqPt!=='no';}
+function wqPtT(){return set.wqPt==='blank'?'（　　）点':'（'+set.wqPt+'点）';}
+function wqFull(){return set.wqPt==='blank'?'':String(wqCount()*(+set.wqPt));}
 function wqPages(){var L=wqList();if(!L.length)return '';
+  var pt=wqPtOn(),ps=pt?'<span class="wqs pt">'+wqPtT()+'</span>':'';
   var P=set.wqPy?'また、その拼音も書きなさい。':'',h='',
-    src=function(q){return '<span class="wqs">第'+(CATS.findIndex(function(c){return c.id===q.cat;})+1)+'課 p.'+q.p+q.n+'</span>';},
+    src=function(q){return pt?(set.wqF==='one'?ps:''):'<span class="wqs">第'+(CATS.findIndex(function(c){return c.id===q.cat;})+1)+'課 p.'+q.p+q.n+'</span>';},
     hint=function(q){return set.wqHint?'<span class="wqt">（'+esc(wqRef(q.ref))+'）</span>':'';},
     lines=function(q){return '<div class="wql"><span class="wqa">'+esc(zh(q))+'</span></div>'+(set.wqPy?'<div class="wql py"><span class="wqa">'+esc(py(q))+'</span></div>':'');},
-    page=function(cols,no,tot,t){return '<section class="page wq" data-p="wq'+no+'"><div class="wqh">'+t+'<span class="wqpn">疑問詞疑問文 '+no+'/'+tot+'</span></div><div class="wqc">'+cols.map(function(c){return '<div>'+c+'</div>';}).join('')+'</div><div class="copy">'+COPY+'</div></section>';};
+    page=function(cols,no,tot,t){return '<section class="page wq" data-p="wq'+no+'"><div class="wqh">'+t+'<span class="wqpn">疑問詞疑問文 '+no+'/'+tot+'</span></div>'+(pt&&no===1?'<div class="wqnm">組<u style="width:60px"></u>番<u style="width:60px"></u>氏名<u style="width:260px"></u>得点<u style="width:80px"></u>／ '+(wqFull()||'　　')+' 点</div>':'')+'<div class="wqc">'+cols.map(function(c){return '<div>'+c+'</div>';}).join('')+'</div><div class="copy">'+COPY+'</div></section>';};
   if(set.wqF==='one'){var Q=[];L.forEach(function(x){Q=Q.concat(x.q);});var per=12,tot=Math.ceil(Q.length/per);
     for(var g=0;g<tot;g++){var c=['',''];Q.slice(g*per,g*per+per).forEach(function(q,j){c[j<6?0:1]+='<div class="wq1"><div class="wqj"><b>'+('00'+(g*per+j+1)).slice(-Math.max(3,String(g*per+j+1).length))+')</b> <span class="wqx">'+esc(q.ja)+'</span>'+src(q)+'</div><div class="wqz">'+esc(q.mz)+hint(q)+'</div>'+lines(q)+'</div>';});
       h+=page(c,g+1,tot,'日本語に合うように、【　】の部分をたずねる中国語の疑問文を書きなさい。'+P);}
     return h;}
   var k=wqPack(L),pp=[];for(var i=0;i<k.pg;i++)pp.push(['','']);
   L.forEach(function(x,i){pp[k.at[i][0]][k.at[i][1]]+='<div class="wq2"><div class="wqz"><b>'+(i+1)+')</b> '+esc(x.s.sz)+'<span class="wqt">'+esc(x.s.sja)+'</span>'+src(x.s)+'</div>'
-    +x.q.map(function(q,j){return '<div class="wqi"><div class="wqj">('+(j+1)+') <b class="k">【'+esc(q.k)+'】</b>　<span class="wqx">'+esc(q.ja)+'</span>'+hint(q)+'</div>'+lines(q)+'</div>';}).join('')+'</div>';});
+    +x.q.map(function(q,j){return '<div class="wqi"><div class="wqj'+(pt?' pt':'')+'">('+(j+1)+') <b class="k">【'+esc(q.k)+'】</b>　<span class="wqx">'+esc(q.ja)+'</span>'+hint(q)+ps+'</div>'+lines(q)+'</div>';}).join('')+'</div>';});
   return pp.map(function(c,i){return page(c,i+1,k.pg,'日本語に合うように、中国語の文の【　】の部分をたずねる疑問文を書きなさい。'+P);}).join('');}
 /* 長い行だけ、日本語の文字を小さくして1行に収める */
 function wqFit(){let mn=1;document.querySelectorAll('#doc .wqj,#doc .wqz').forEach(e=>{const s=e.querySelector('.wqs'),t=[...e.querySelectorAll('.wqt,.wqx')];if(!t.length)return;
@@ -1624,8 +1632,10 @@ function vA4(v){
     <label>順番<select data-set="wqOrd"><option value="unit" ${set.wqOrd!=='rand'?'selected':''}>課の順</option><option value="rand" ${set.wqOrd==='rand'?'selected':''}>ばらばら</option></select></label>
     <label><input type="checkbox" data-set="wqPy" ${set.wqPy?'checked':''}>拼音も書かせる</label>
     <label title="使う疑問詞を（　）で示す"><input type="checkbox" data-set="wqHint" ${set.wqHint?'checked':''}>疑問詞を示す</label>
+    <label title="1枚目に組・番・氏名・得点の欄を付け、問いごとに配点を書く">小テストの欄<select data-set="wqPt">${[['no','付けない'],['blank','配点は空欄'],['1','1問1点'],['2','1問2点'],['3','1問3点'],['4','1問4点'],['5','1問5点']].map(x=>`<option value="${x[0]}" ${set.wqPt===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
     <button class="btn ghost sm" data-act="wqnew" title="「1問だけ」の問い・「ばらばら」の順番を選び直す">問いを選び直す</button>
     <label><input type="checkbox" data-set="wqMat" ${set.wqMat?'checked':''}>疑問詞のまとめ（1枚）</label>
+    <button class="btn ghost sm" data-act="wqword" title="疑問詞疑問文だけを、直しやすいWord（.docx）に書き出す。課・形式・問題数・小テストの欄・模範解答は、今の設定のとおり">疑問詞疑問文をWordに</button>
    </div>
    <div class="row" style="margin-top:8px"><button class="btn" data-act="pdf">PDF（印刷）</button><button class="btn ghost" data-act="word">Word</button><button class="btn ghost" data-act="xls">Excel</button><span class="sub" id="a4info"></span></div>
    <div class="sub">範囲は上の「出題・表示範囲」の単元に連動します。PDF保存は印刷画面で「PDFに保存」・A4横・余白なし・背景のグラフィックをオン。</div></div>`+hideBar()+`<div class="a4wrap"><main id="doc" data-hid></main></div>`;
@@ -1654,6 +1664,47 @@ function exportData(){
   return {voc:vocRows,words:words,sent:sent};
 }
 function dl(name,blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);}
+/* ---- v108：疑問詞疑問文をWord（.docx）に書き出す ---- */
+function wqDocx(){
+  var L=wqList(),pt=wqPtOn(),one=set.wqF==='one',JA='BIZ UDPMincho',ZH='KaiTi',PY='SimSun';
+  if(!L.length)return null;
+  var R=function(x,f,sz,o){o=o||{};return '<w:r><w:rPr><w:rFonts w:ascii="'+f+'" w:hAnsi="'+f+'" w:eastAsia="'+f+'" w:cs="'+f+'"'+(f===JA?'':' w:hint="eastAsia"')+'/>'+(o.b?'<w:b/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/>'+(f===JA?'':'<w:lang w:val="zh-CN" w:eastAsia="zh-CN"/>')+'</w:rPr><w:t xml:space="preserve">'+esc(x)+'</w:t></w:r>';},
+    TAB='<w:r><w:tab/></w:r>',CW=7449,
+    para=function(body,o){o=o||{};return '<w:p><w:pPr>'+(o.next===false?'':'<w:keepNext/>')+'<w:keepLines/>'+(o.num!=null?'<w:numPr><w:ilvl w:val="'+o.num+'"/><w:numId w:val="1"/></w:numPr>':'')
+      +(o.line?'<w:pBdr><w:bottom w:val="dotted" w:sz="4" w:space="0" w:color="555555"/><w:between w:val="dotted" w:sz="4" w:space="0" w:color="555555"/></w:pBdr>':o.rule?'<w:pBdr><w:bottom w:val="single" w:sz="'+o.rule+'" w:space="1" w:color="'+(o.rule>4?'000000':'BBBBBB')+'"/></w:pBdr>':'')
+      +'<w:tabs><w:tab w:val="right" w:pos="'+CW+'"/></w:tabs><w:snapToGrid w:val="0"/><w:spacing w:before="'+(o.bf||0)+'" w:after="'+(o.af||0)+'" w:line="'+(o.lh||300)+'" w:lineRule="'+(o.lh?'exact':'auto')+'"/>'+(o.ind!=null?'<w:ind w:left="'+o.ind+'"/>':'')+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+body+'</w:p>';},
+    src=function(q){return '第'+(CATS.findIndex(function(c){return c.id===q.cat;})+1)+'課 p.'+q.p+q.n;},
+    PT=pt?TAB+R(wqPtT(),JA,18):'',
+    hint=function(q){return set.wqHint?R('（'+wqRef(q.ref)+'）',JA,16,{c:'444444'}):'';},
+    lines=function(q,ind,last){var a=set.ans;return para(a?R(zh(q),ZH,23,{c:'CC0000'}):'',{lh:360,ind:ind,line:1,next:set.wqPy||!last})+(set.wqPy?para(a?R(py(q),PY,20,{c:'CC0000'}):'',{lh:360,ind:ind,line:1,next:!last}):'');},
+    sect=function(cols,type){return '<w:sectPr>'+(type==='last'?'':'')+'<w:footerReference w:type="default" r:id="rId3"/><w:type w:val="'+(type==='page'?'nextPage':'continuous')+'"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="600" w:right="720" w:bottom="620" w:left="720" w:header="300" w:footer="300" w:gutter="0"/><w:cols w:num="'+cols+'" w:space="500"/></w:sectPr>';},
+    body='';
+  if(set.wqMat){
+    body+=para(R('よく使われる疑問詞など',JA,30,{b:1}),{jc:'center',af:80});
+    D.wqm.forEach(function(m){body+=para(R(m.h,JA,22,{b:1}),{rule:8,bf:100,af:60})+'<w:tbl><w:tblPr><w:tblW w:w="15398" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+m.g.map(function(){return '<w:gridCol w:w="3849"/>';}).join('')+'</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>'
+      +m.g.map(function(g){return '<w:tc><w:tcPr><w:tcW w:w="3849" w:type="dxa"/></w:tcPr>'+para(R(g.j,JA,16),{lh:240})+para(R(g.z,ZH,28,{b:1})+R(' '+g.t,JA,16),{lh:400})+para(R(g.p,PY,20),{lh:290})
+        +g.r.map(function(r){return para(R(r[0]+'　',JA,15,{c:'444444'})+R(r[1],ZH,25)+R('　'+r[2],PY,20),{lh:350});}).join('')+'</w:tc>';}).join('')+'</w:tr></w:tbl>';});
+    body+='<w:p><w:pPr><w:spacing w:line="20" w:lineRule="exact"/>'+sect(1,'page')+'</w:pPr></w:p>';}
+  body+=para(R((one?'日本語に合うように、【　】の部分をたずねる中国語の疑問文を書きなさい。':'日本語に合うように、中国語の文の【　】の部分をたずねる疑問文を書きなさい。')+(set.wqPy?'また、その拼音も書きなさい。':''),JA,21,{b:1}),{af:pt?0:80});
+  if(pt)body+=para(R('組 ＿＿＿＿　番 ＿＿＿＿　氏名 ＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿　　得点 ＿＿＿＿ ／ '+(wqFull()||'　　')+' 点',JA,21),{bf:80,af:100});
+  body+='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>'+sect(1,set.wqMat?'page':'cont')+'</w:pPr></w:p>';
+  var end=function(){return para('',{lh:100,rule:4,af:60,next:false});};
+  L.forEach(function(x){
+    if(one){x.q.forEach(function(q){body+=para(R(q.ja,JA,20)+(pt?PT:TAB+R(src(q),JA,13,{c:'888888'})),{num:0,lh:320})+para(R(q.mz,ZH,26)+hint(q),{lh:380,ind:460})+lines(q,460)+end();});return;}
+    var ja=x.s.sja,z=x.s.sz.length*13+(ja.length*8.2)+30>(pt?365:310);
+    body+=para(R(x.s.sz,ZH,26)+(z?'':R('　'+ja,JA,16,{c:'444444'}))+(pt?'':TAB+R(src(x.s),JA,13,{c:'888888'})),{num:0,lh:380})+(z?para(R(ja,JA,16,{c:'444444'}),{lh:230,ind:460}):'');
+    x.q.forEach(function(q){body+=para(R('【'+q.k+'】',ZH,23,{b:1})+R('　'+q.ja,JA,20)+hint(q)+PT,{num:1,lh:320})+lines(q,860);});body+=end();});
+  var NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    lvl=function(i,t,l,h){return '<w:lvl w:ilvl="'+i+'"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="'+t+'"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="'+l+'" w:hanging="'+h+'"/></w:pPr><w:rPr><w:rFonts w:ascii="'+JA+'" w:hAnsi="'+JA+'" w:eastAsia="'+JA+'"/><w:b/><w:sz w:val="20"/></w:rPr></w:lvl>';},
+    fld=function(c){return '<w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:instrText xml:space="preserve"> '+c+' </w:instrText></w:r><w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>';};
+  return zip([
+    {name:'[Content_Types].xml',data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'},
+    {name:'_rels/.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+    {name:'word/_rels/document.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'},
+    {name:'word/styles.xml',data:X+'<w:styles '+NS+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="'+JA+'" w:hAnsi="'+JA+'" w:eastAsia="'+JA+'"/><w:sz w:val="20"/><w:lang w:val="en-US" w:eastAsia="ja-JP"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="a"><w:name w:val="Normal"/></w:style></w:styles>'},
+    {name:'word/numbering.xml',data:X+'<w:numbering '+NS+'><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="multilevel"/>'+lvl(0,'%1)',460,460)+lvl(1,'(%2)',860,400)+'</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>'},
+    {name:'word/footer1.xml',data:X+'<w:ftr '+NS+'><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="15398"/></w:tabs></w:pPr>'+R('疑問詞疑問文　',JA,14)+fld('PAGE')+R('/',JA,14)+fld('NUMPAGES')+TAB+R(COPY,JA,14)+'</w:p></w:ftr>'},
+    {name:'word/document.xml',data:X+'<w:document '+NS+'><w:body>'+body+sect(2,'cont')+'</w:body></w:document>'}]);}
 function exportWord(){
   syncSel();
   var INK='#0b3d91',ZHF='font-family:"KaiTi","楷体","KaiTi_GB2312","STKaiti",serif;mso-ascii-font-family:KaiTi;mso-hansi-font-family:KaiTi;mso-fareast-font-family:KaiTi',SER='font-family:"BIZ UDPMincho","BIZ UDP明朝 Medium","UD Digi Kyokasho NP-R","MS PMincho",serif;mso-fareast-font-family:"BIZ UDP明朝 Medium"',TNR='font-family:"SimSun","宋体","Songti SC",serif;mso-ascii-font-family:SimSun;mso-hansi-font-family:SimSun;mso-fareast-font-family:SimSun';
@@ -2675,6 +2726,7 @@ Object.assign(A,{
   ptprint(a){PT.doc=a.dataset.k;render();toast('印刷画面で、用紙A4・横、余白なし、背景のグラフィックをオンにしてください');setTimeout(()=>{try{window.print()}catch(e){}},400)},
   ptdocx(){PT.doc='';render()},
   nrnew(){set.nrSeed=1+Math.floor(Math.random()*1e9);saveSet();renderDoc();toast('並べ替え問題を作り直しました')},
+  wqword(){syncSel();const b=wqDocx();if(!b)return toast('選んだ課には疑問詞疑問文がありません（第3課から）');dl('疑問詞疑問文'+(set.ans?'_模範解答':'')+'.docx',new Blob([b],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));toast('疑問詞疑問文だけのWordファイルを書き出しました。問題を消すと、番号は自動で振り直されます')},
   wqnew(){set.wqSeed=1+Math.floor(Math.random()*1e9);saveSet();renderDoc();toast('疑問詞疑問文の問いを選び直しました')},
   ptcsv(){const L=LS.get('ptlog',[]),t=['日時\t出題\t学生A\t学生Aの点\t学生B\t学生Bの点'].concat(L.map(x=>[x.d,x.u,x.A,x.a,x.B,x.b].join('\t'))).join('\n');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('コピーしました。表計算ソフトに貼り付けられます')).catch(()=>toast('コピーできませんでした'))},
@@ -2699,7 +2751,7 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-set]');i
   set[k]=val;
   if(k==='hz'||k==='hp'||k==='hj'){applyUI();clearRev();return}
   saveSet();applyUI();
-  if(['a4g','a4v','a4l','ans','qr','zoom','toc','tocPos','ken','kenPos','nr','nrN','nrOrd','wq','wqF','wqPer','wqN','wqOrd','wqPy','wqHint','wqMat'].includes(k)){if(tab==='make')render();else renderDoc();return}
+  if(['a4g','a4v','a4l','ans','qr','zoom','toc','tocPos','ken','kenPos','nr','nrN','nrOrd','wq','wqF','wqPer','wqN','wqOrd','wqPy','wqHint','wqMat','wqPt'].includes(k)){if(tab==='make')render();else renderDoc();return}
   if(k==='vsort'){render();return}
   if(['cfmt','cq','weakOnly','dummy','ignoreTone','count'].includes(k)){if(!S)render();return}
   if(['showPy','tone','gloss'].includes(k)){if(S)renderMain();else if(tab!=='learn'||true)render()}});
